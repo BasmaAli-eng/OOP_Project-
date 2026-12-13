@@ -1,0 +1,153 @@
+#include <iostream>
+#include <string>
+#include <cstdlib>
+#include <ctime>
+
+using namespace std;
+
+enum class Move { ROCK, PAPER, SCISSORS };
+
+string getMoveName(Move m) {
+    if (m == Move::ROCK) return "Rock";
+    if (m == Move::PAPER) return "Paper";
+    return "Scissors";
+}
+
+int checkWin(Move human, Move computer) {
+    if (human == computer) return 0;
+    if ((human == Move::ROCK && computer == Move::SCISSORS) ||
+        (human == Move::PAPER && computer == Move::ROCK) ||
+        (human == Move::SCISSORS && computer == Move::PAPER)) {
+        return 1;
+    }
+    return -1;
+}
+
+class MoveStrategy {
+public:
+    virtual Move chooseMove() = 0; 
+    virtual ~MoveStrategy() {} 
+};
+
+class RandomStrategy : public MoveStrategy {
+public:
+    Move chooseMove() override {
+        int r = rand() % 3;
+        if (r == 0) return Move::ROCK;
+        if (r == 1) return Move::PAPER;
+        return Move::SCISSORS;
+    }
+};
+
+class SmartStrategy : public MoveStrategy {
+public:
+    Move chooseMove() override {
+        if (rand() % 2 == 0) return Move::PAPER; 
+        return Move::ROCK;
+    }
+};
+
+class Player {
+protected:
+    string name;
+public:
+    Player(string n) : name(n) {}
+    virtual ~Player() {}
+    string getName() { return name; }
+    virtual Move chooseMove() = 0; 
+};
+
+class HumanPlayer : public Player {
+public:
+    HumanPlayer(string n) : Player(n) {}
+    Move chooseMove() override {
+        int choice;
+        while (true) {
+            cout << "Choose move (0: Rock, 1: Paper, 2: Scissors): ";
+            if (cin >> choice) {
+                if (choice == 0) return Move::ROCK;
+                if (choice == 1) return Move::PAPER;
+                if (choice == 2) return Move::SCISSORS;
+                cout << "Invalid number, try again.\n";
+            } else {
+                cin.clear(); 
+                cin.ignore(10000, '\n');
+                cout << "Please enter a number.\n";
+            }
+        }
+    }
+};
+
+class ComputerPlayer : public Player {
+private:
+    MoveStrategy* strategy;
+public:
+    ComputerPlayer(string n, MoveStrategy* s) : Player(n), strategy(s) {}
+    Move chooseMove() override { return strategy->chooseMove(); }
+};
+
+class Game {
+private:
+    Player* human;
+    Player* computer;
+    int humanScore;
+    int computerScore;
+public:
+    Game() {
+        humanScore = 0;
+        computerScore = 0;
+        human = nullptr;
+        computer = nullptr;
+    }
+    ~Game() {
+        delete human;
+        delete computer;
+    }
+    void start() {
+        srand(time(0)); 
+        cout << "=== Rock Paper Scissors Game ===\n";
+        cout << "1. Easy (Random)\n2. Hard (Smart)\n";
+        cout << "Choose difficulty (1 or 2): ";
+        
+        int diff;
+        cin >> diff;
+        
+        MoveStrategy* strategy = (diff == 2) ? (MoveStrategy*)new SmartStrategy() : (MoveStrategy*)new RandomStrategy();
+        
+        human = new HumanPlayer("You");
+        computer = new ComputerPlayer("Computer", strategy);
+
+        for (int i = 1; i <= 3; i++) { 
+            cout << "\n--- Round " << i << " ---\n";
+            Move hMove = human->chooseMove();
+            Move cMove = computer->chooseMove();
+            
+            cout << "You chose: " << getMoveName(hMove) << "\n";
+            cout << "Computer chose: " << getMoveName(cMove) << "\n";
+
+            int result = checkWin(hMove, cMove);
+            if (result == 1) {
+                humanScore++;
+                cout << "You won this round!\n";
+            } else if (result == -1) {
+                computerScore++;
+                cout << "Computer won this round!\n";
+            } else {
+                cout << "It's a draw!\n";
+            }
+        }
+
+        cout << "\n=== Final Score ===\n";
+        cout << "You: " << humanScore << " | Computer: " << computerScore << "\n";
+        
+        if (humanScore > computerScore) cout << "You won the game!\n";
+        else if (computerScore > humanScore) cout << "Computer won! Better luck next time.\n";
+        else cout << "It's a tie!\n";
+    }
+};
+
+int main() {
+    Game game;
+    game.start();
+    return 0;
+}
